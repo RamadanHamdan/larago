@@ -37,6 +37,7 @@ func Options() laravel.Options {
 				ErrorPage: "Error",
 			})
 		},
+		Users: []laravel.UserProvider{laravel.Users[models.User](models.Users{})},
 		Views: resources.Views,
 
 		Drivers:    []db.Driver{postgres.Driver},

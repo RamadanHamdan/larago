@@ -20,7 +20,7 @@ import (
 )
 
 func TestCountersHandOutEachNumberOnceUnderConcurrency(t *testing.T) {
-	ctx := tests.New(t).Context()
+	ctx := committed(t)
 
 	numbers := make([]int64, 20)
 	errs := make([]error, len(numbers))

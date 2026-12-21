@@ -35,7 +35,7 @@ func TestWrongPasswordsAndInactiveUsersCannotLogIn(t *testing.T) {
 
 	for email, password := range map[string]string{"sari@example.com": "wrong", "former@example.com": "password"} {
 		client.From("/login").Post("/login", url.Values{"email": {email}, "password": {password}}).
-			AssertRedirect("/login").AssertInvalid("email").AssertGuest()
+			AssertRedirect("/login").AssertInvalidMessage("email", "Email atau password salah.").AssertGuest()
 	}
 }
 
@@ -50,5 +50,6 @@ func TestLoginIsThrottledAfterFiveAttempts(t *testing.T) {
 		client.From("/login").Post("/login", credentials("wrong"))
 	}
 
-	client.From("/login").Post("/login", credentials("password")).AssertInvalid("email").AssertGuest()
+	client.From("/login").Post("/login", credentials("password")).
+		AssertInvalid("email").AssertSee("Terlalu banyak percobaan login. Coba lagi dalam").AssertGuest()
 }

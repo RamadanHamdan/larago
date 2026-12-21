@@ -1,13 +1,18 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 
 interface Props {
     user: {
         full_name: string;
         role: string;
     };
+    canManageUsers: boolean;
+    canViewVisits: boolean;
 }
 
-export default function Dashboard({ user }: Props) {
+const menuLink =
+    'rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-blue-300 hover:text-blue-700';
+
+export default function Dashboard({ user, canManageUsers, canViewVisits }: Props) {
     return (
         <>
             <Head title="Dashboard" />
@@ -35,6 +40,18 @@ export default function Dashboard({ user }: Props) {
                 <main className="p-4 sm:p-6">
                     <h1 className="text-xl font-semibold text-gray-900">Dashboard</h1>
                     <p className="mt-1 text-sm text-gray-500">Selamat datang, {user.full_name}.</p>
+                    <div className="mt-6 flex flex-wrap gap-3">
+                        {canViewVisits && (
+                            <Link href="/visits" className={menuLink}>
+                                Kunjungan
+                            </Link>
+                        )}
+                        {canManageUsers && (
+                            <Link href="/users" className={menuLink}>
+                                Kelola akun
+                            </Link>
+                        )}
+                    </div>
                 </main>
             </div>
         </>

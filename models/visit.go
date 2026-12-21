@@ -1,9 +1,11 @@
 package models
 
 import (
+	"context"
 	"time"
 	"uuid"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/model"
 )
@@ -43,3 +45,53 @@ type Visit struct {
 }
 
 func (Visit) TableName() string { return "visits" }
+
+// Roles that may open the visit pages. Only SALES record visits.
+func (u User) CanViewVisits() bool {
+	switch u.Role {
+	case RoleSales, RoleLeaderSales, RoleAdminSales, RoleAdmin, RoleSuperadmin:
+		return true
+	}
+
+	return false
+}
+
+func ViewAnyVisit() auth.Ability[User] {
+	return func(_ context.Context, user *User) error {
+		return auth.Allow(user.CanViewVisits())
+	}
+}
+
+func CreateVisit() auth.Ability[User] {
+	return func(_ context.Context, user *User) error {
+		return auth.Allow(user.Role == RoleSales)
+	}
+}
+
+// ChangeVisit covers editing and deleting: a salesperson's own visits, or any visit for a superadmin.
+func ChangeVisit(visit *Visit) auth.Ability[User] {
+	return func(_ context.Context, user *User) error {
+		owner := user.Role == RoleSales && visit.UserID != nil && *visit.UserID == user.ID
+
+		return auth.Allow(owner || user.Role == RoleSuperadmin)
+	}
+}
+
+// VisibleVisits limits a query to the visits the user may see: a salesperson's
+// own, a sales leader's own and their team's, everything for administrators.
+func VisibleVisits(user *User) func(*model.Builder[Visit]) *model.Builder[Visit] {
+	return func(q *model.Builder[Visit]) *model.Builder[Visit] {
+		switch user.Role {
+		case RoleSuperadmin, RoleAdmin, RoleAdminSales:
+			return q
+		case RoleLeaderSales:
+			return q.WhereRaw(`(user_id = ? OR user_id IN (
+				SELECT tm.user_id FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE t.leader_id = ?))`,
+				user.ID, user.ID)
+		case RoleSales:
+			return q.Where("user_id", "=", user.ID)
+		default:
+			return q.WhereRaw("false")
+		}
+	}
+}

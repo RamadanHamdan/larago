@@ -8,5 +8,11 @@ import (
 )
 
 func Show(r *web.Request) *web.Response {
-	return inertia.Render("Dashboard", inertia.Props{"user": models.CurrentUser(r)})
+	user := models.CurrentUser(r)
+
+	return inertia.Render("Dashboard", inertia.Props{
+		"user":           user,
+		"canManageUsers": models.ManageUsers()(r, user) == nil,
+		"canViewVisits":  user.CanViewVisits(),
+	})
 }
